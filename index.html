@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pejuang Nusantara — Kerajaan Islam Sumatera</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════
+   RESET & BASE
+════════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;image-rendering:pixelated;}
+:root{
+  --bg:#0f0f1a;
+  --pixel:#f8f8f8;
+  --gold:#ffd700;
+  --hp-green:#00e000;
+  --hp-red:#e00000;
+  --dialog-bg:#000814;
+  --font:'Press Start 2P',monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a1a;}
+body{font-family:var(--font);color:var(--pixel);user-select:none;}
+#game{
+  width:100%;max-width:640px;
+  margin:0 auto;
+  height:100vh;max-height:640px;
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;
+  border-left:4px solid #333;border-right:4px solid #333;
+  box-shadow:0 0 60px rgba(100,60,255,.4);
+}
+@media(min-height:641px){
+  body{display:flex;align-items:center;justify-content:center;}
+  #game{border:4px solid #333;border-radius:4px;}
+}
+#bg{position:absolute;inset:0;background:linear-gradient(180deg,#0a0a2e 0%,#1a1a5e 45%,#2d4a1e 45%,#1e3414 55%,#0d1f08 100%);z-index:0;}
+#moon{position:absolute;top:8%;right:15%;width:32px;height:32px;background:#ffe080;z-index:3;box-shadow:4px 0 0 #ffe080,8px 0 0 #ffe080,0 4px 0 #ffe080,0 8px 0 #ffe080;animation:moonGlow 3s ease-in-out infinite;}
+@keyframes moonGlow{0%,100%{box-shadow:0 0 12px #ffe08088,4px 0 0 #ffe080,8px 0 0 #ffe080,0 4px 0 #ffe080,0 8px 0 #ffe080}50%{box-shadow:0 0 28px #ffe080cc,4px 0 0 #ffe080,8px 0 0 #ffe080,0 4px 0 #ffe080,0 8px 0 #ffe080}}
+#clouds{position:absolute;top:8%;left:0;width:200%;height:30%;z-index:2;animation:scrollCloud 25s linear infinite;}
+@keyframes scrollCloud{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.cloud{position:absolute;background:#3a3a7a;width:48px;height:16px;box-shadow:8px 0 0 #3a3a7a,-8px 0 0 #3a3a7a;}
+#ground-row{position:absolute;bottom:0;left:0;right:0;height:28%;z-index:3;background:repeating-linear-gradient(90deg,#2d4a1e 0px,#2d4a1e 31px,#264018 32px,#264018 64px);border-top:4px solid #5a8a30;}
+.screen{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;}
+.screen.active{display:flex;}
+#title-screen{background:linear-gradient(180deg,#000814 0%,#0a0a3e 100%);}
+.title-main{font-size:clamp(10px,3.5vw,18px);color:var(--gold);text-align:center;text-shadow:3px 3px 0 #7b5c00;animation:titlePulse 2s ease-in-out infinite;}
+@keyframes titlePulse{0%,100%{text-shadow:3px 3px 0 #7b5c00,0 0 10px #ffd70044}50%{text-shadow:3px 3px 0 #7b5c00,0 0 30px #ffd700aa}}
+.title-sub{font-size:clamp(7px,2vw,9px);color:#8888ff;margin-top:12px;text-align:center;}
+.press-start{font-size:clamp(7px,2vw,9px);color:#fff;animation:blink 1s step-end infinite;margin-top:20px;cursor:pointer;background:#111;padding:8px 16px;border:2px solid var(--gold);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.5}}
+.action-btn{font-family:var(--font);font-size:clamp(6px,1.8vw,8px);background:#111;color:var(--pixel);border:3px solid #555;padding:8px 10px;cursor:pointer;text-align:center;}
+.action-btn:hover{background:#2233aa;border-color:var(--gold);}
+.action-btn.selected{background:#2233aa;border-color:#fff;}
+#battle-screen{background:transparent;z-index:10;justify-content:flex-start;}
+#hud{position:relative;z-index:20;width:100%;padding:8px 10px;background:rgba(0,0,0,.75);border-bottom:3px solid #333;display:flex;justify-content:space-between;}
+.fighter-hud{width:48%;}
+.hud-name{font-size:6px;color:var(--gold);margin-bottom:5px;}
+.hp-track{width:100%;height:8px;background:#330000;border:2px solid #666;}
+.hp-fill{height:100%;transition:width .4s ease;background:var(--hp-green);}
+.hp-text{font-size:6px;color:#ccc;margin-top:3px;}
+#score-badge{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:7px;background:#111;border:2px solid var(--gold);padding:4px 8px;white-space:nowrap;}
+#arena{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px;}
+.sprite-container{display:flex;flex-direction:column;align-items:center;}
+.sprite-nametag{font-size:6px;background:rgba(0,0,0,.7);border:1px solid #555;padding:2px 6px;margin-bottom:4px;}
+#hero-canvas{width:64px;height:96px;image-rendering:pixelated;}
+#boss-canvas{width:80px;height:112px;image-rendering:pixelated;transform:scaleX(-1);}
+#dialog-area{flex-shrink:0;width:100%;min-height:70px;background:var(--dialog-bg);border-top:4px solid #6060ff;padding:10px;}
+#dialog-text{font-size:clamp(6px,1.8vw,8px);line-height:1.9;}
+#action-menu{flex-shrink:0;width:100%;background:rgba(0,0,8,.9);border-top:3px solid #333;padding:8px;display:flex;gap:8px;}
+#quiz-panel{position:absolute;inset:0;z-index:60;background:rgba(0,0,10,.96);display:none;flex-direction:column;padding:16px;overflow-y:auto;}
+#quiz-panel.active{display:flex;}
+.quiz-header{font-size:7px;color:var(--gold);display:flex;justify-content:space-between;margin-bottom:8px;}
+#quiz-question{font-size:clamp(7px,2vw,9px);margin:12px 0;line-height:1.6;}
+.quiz-answers{display:flex;flex-direction:column;gap:8px;}
+.quiz-ans-btn{font-family:var(--font);font-size:clamp(6px,1.7vw,8px);background:#0a0a1e;color:#ccc;border:2px solid #3a3a6a;padding:8px;cursor:pointer;text-align:left;}
+.quiz-ans-btn:hover{background:#1a1a4e;border-color:var(--gold);}
+.quiz-ans-btn.correct{background:#003800;border-color:#00cc00;color:#00ff88;}
+.quiz-ans-btn.wrong{background:#380000;border-color:#cc0000;}
+.quiz-timer-bar{width:100%;height:6px;background:#1a0000;border:2px solid #440000;margin-bottom:10px;}
+.quiz-timer-fill{height:100%;background:#ff4444;transition:width .25s linear;}
+.quiz-explanation{font-size:6px;color:#aaa;margin-top:10px;padding:8px;background:#050510;display:none;}
+.quiz-explanation.show{display:block;}
+.dmg-number{position:absolute;font-size:14px;color:#ff4444;text-shadow:2px 2px 0 #800;animation:dmgFloat 1s forwards;pointer-events:none;z-index:99;}
+@keyframes dmgFloat{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-60px);opacity:0}}
+#victory-screen,#defeat-screen{background:rgba(0,0,0,.95);}
+.end-title{font-size:clamp(12px,4vw,20px);margin-bottom:16px;}
+.victory-title{color:var(--gold);}
+.defeat-title{color:#ff4444;}
+.end-stats{font-size:7px;background:#0a0a1e;border:2px solid #333;padding:12px;margin:16px;text-align:left;}
+.end-btn{font-family:var(--font);font-size:8px;background:#111;color:var(--gold);border:3px solid var(--gold);padding:10px 20px;cursor:pointer;margin-top:16px;}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="bg"></div><div id="moon"></div>
+  <div id="clouds"><div class="cloud" style="top:20%;left:5%"></div><div class="cloud" style="top:35%;left:25%"></div><div class="cloud" style="top:15%;left:55%"></div></div>
+  <div id="ground-row"></div>
+
+  <!-- TITLE SCREEN -->
+  <div class="screen active" id="title-screen">
+    <div class="title-main">⚔ PEJUANG NUSANTARA ⚔<br><span style="font-size:.6em;">KERAJAAN ISLAM SUMATERA</span></div>
+    <div class="title-sub">SAMUDERA PASAI · ACEH · PAGARUYUNG · SIAK · JAMBI · PALEMBANG</div>
+    <canvas id="title-canvas" width="128" height="96" style="display:block;margin:16px auto;image-rendering:pixelated;width:192px;height:144px;background:#1a3a1a;border:3px solid #aa8844;"></canvas>
+    <div class="press-start" id="press-start">▶ TEKAN UNTUK MULAI ◀</div>
+    <div style="font-size:6px;margin-top:12px;">PILIH TINGKAT KESULITAN:</div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button class="action-btn" data-diff="mudah">🌙 MUDAH</button>
+      <button class="action-btn selected" data-diff="sedang">⭐ SEDANG</button>
+      <button class="action-btn" data-diff="sulit">🔥 SULIT</button>
+    </div>
+    <div class="title-sub" style="font-size:5px;margin-top:16px;">SEJARAH PERKEMBANGAN ISLAM & KERAJAAN DI SUMATERA</div>
+  </div>
+
+  <!-- BATTLE SCREEN -->
+  <div class="screen" id="battle-screen">
+    <div id="hud">
+      <div class="fighter-hud"><div class="hud-name">🧕 PEJUANG ISLAM</div><div class="hp-track"><div class="hp-fill" id="hero-hp-fill" style="width:100%"></div></div><div class="hp-text">HP: <span id="hero-hp">100</span>/<span id="hero-max">100</span></div></div>
+      <div id="score-badge">✦ <span id="score">0</span> PTS</div>
+      <div class="fighter-hud" style="text-align:right;"><div class="hud-name">🔴 VOC / PENJAJAH</div><div class="hp-track"><div class="hp-fill" id="boss-hp-fill" style="width:100%;background:#c0392b"></div></div><div class="hp-text">HP: <span id="boss-hp">300</span>/<span id="boss-max">300</span></div></div>
+    </div>
+    <div id="arena">
+      <div class="sprite-container" id="hero-container"><div class="sprite-nametag">☪ ULAMA/DAI</div><canvas id="hero-canvas" width="64" height="96"></canvas></div>
+      <div class="sprite-container" id="boss-container"><div class="sprite-nametag">🇳🇱 VOC JENDRAL</div><canvas id="boss-canvas" width="80" height="112"></canvas></div>
+    </div>
+    <div id="dialog-area"><div id="dialog-text">Jawab kuis Kerajaan Islam Sumatera untuk mengalahkan penjajah!</div></div>
+    <div id="action-menu">
+      <button class="action-btn" id="btn-attack">⚔ SERANG (KUIS)</button>
+      <button class="action-btn" id="btn-item">🧴 ITEM (+20 HP)</button>
+      <button class="action-btn" id="btn-guard">🛡 TAHAN</button>
+    </div>
+    <div id="quiz-panel">
+      <div class="quiz-header"><span>🏝️ KERAJAAN ISLAM SUMATERA</span><span id="quiz-counter">1/15</span></div>
+      <div class="quiz-timer-bar"><div class="quiz-timer-fill" id="quiz-timer-fill" style="width:100%"></div></div>
+      <div id="quiz-question"></div>
+      <div class="quiz-answers" id="quiz-answers"></div>
+      <div class="quiz-explanation" id="quiz-explanation"></div>
+    </div>
+  </div>
+
+  <!-- END SCREENS -->
+  <div class="screen" id="victory-screen"><div class="end-title victory-title">🏆 KEMENANGAN! 🏆</div><div class="end-stats" id="victory-stats"></div><button class="end-btn" id="restart-victory">⚔ MAIN LAGI</button></div>
+  <div class="screen" id="defeat-screen"><div class="end-title defeat-title">💀 KEKALAHAN 💀</div><div class="end-stats" id="defeat-stats"></div><button class="end-btn" id="restart-defeat">🔄 COBA LAGI</button></div>
+</div>
+
+<script>
+// ==================== BANK SOAL KERAJAAN ISLAM SUMATERA ====================
+const QUESTIONS = [
+  { text: "Kerajaan Islam pertama di Nusantara yang terletak di pesisir timur Aceh adalah?", options: ["Kesultanan Aceh Darussalam", "Kerajaan Perlak", "Samudera Pasai", "Kerajaan Aru"], correct: 2, explanation: "Samudera Pasai (1267-1521 M) merupakan kerajaan Islam pertama di Nusantara. Bukti makam Sultan Malik as-Saleh (wafat 1297 M)." },
+  { text: "Sumber asing pertama yang menyebut adanya kerajaan Islam di Sumatera (Perlak & Samudera) berasal dari catatan?", options: ["Ibnu Battutah", "Marco Polo", "Ma Huan", "Tome Pires"], correct: 1, explanation: "Marco Polo (1292 M) dalam perjalanannya dari China ke Persia singgah di Perlak dan Samudera yang sudah memeluk Islam." },
+  { text: "Sultan Aceh yang mencapai puncak kejayaan (1607-1636) dijuluki 'Mahkota Alam' adalah?", options: ["Sultan Ali Mughayat Syah", "Sultan Iskandar Muda", "Sultan Iskandar Thani", "Sultanah Safiatuddin"], correct: 1, explanation: "Sultan Iskandar Muda memperkuat armada, menguasai pesisir barat Sumatera, dan dijuluki Mahkota Alam." },
+  { text: "Kesultanan Pagaruyung di Minangkabau memiliki falsafah pemerintahan yang terkenal yaitu?", options: ["Adat basandi syarak, syarak basandi Kitabullah", "Syarak mangato adat mamakai", "Rajo nan tigo selo", "Alam takambang jadi guru"], correct: 0, explanation: "Pagaruyung menjadikan Islam sebagai dasar hukum: 'Adat basandi syarak, syarak basandi Kitabullah'." },
+  { text: "Sultan terakhir Kesultanan Siak Sri Indrapura yang juga pejuang kemerdekaan RI adalah?", options: ["Sultan Abdul Jalil", "Sultan Syarif Kasim II", "Sultan Alam Bagagar", "Sultan Muhammad Ali"], correct: 1, explanation: "Sultan Syarif Kasim II (1915-1949) mendukung kemerdekaan Indonesia dan menyerahkan kekuasaannya ke NKRI." },
+  { text: "Kerajaan Islam di Jambi yang berkuasa pada abad ke-17 adalah?", options: ["Kerajaan Melayu Jambi", "Kesultanan Jambi", "Kerajaan Dharmasraya", "Kerajaan Indragiri"], correct: 1, explanation: "Kesultanan Jambi berdiri abad ke-17, sebelumnya merupakan wilayah pengaruh Kesultanan Aceh dan Palembang." },
+  { text: "Kesultanan Palembang (Darussalam) didirikan setelah runtuhnya kerajaan apa?", options: ["Sriwijaya", "Majapahit", "Kesultanan Banten", "Kesultanan Demak"], correct: 0, explanation: "Setelah Sriwijaya runtuh, Palembang menjadi kesultanan Islam yang erat hubungannya dengan Kesultanan Demak." },
+  { text: "Sultanah pertama yang memerintah Kesultanan Aceh (1641-1675) adalah?", options: ["Cut Nyak Dien", "Sultanah Safiatuddin Tajul Alam", "Laksamana Keumalahayati", "Cut Meutia"], correct: 1, explanation: "Sultanah Safiatuddin Tajul Alam memerintah setelah Sultan Iskandar Tsani, didukung oleh para ulama." },
+  { text: "Batu nisan Sultan Malik as-Saleh di Pasai memiliki corak khas dari daerah?", options: ["Gujarat (Cambay)", "Persia", "Mesir", "China"], correct: 0, explanation: "Batu nisan bergaya Cambay (Gujarat, India) menandakan hubungan erat dengan pedagang Gujarat dalam penyebaran Islam." },
+  { text: "Perang Padri (1821-1837) di Sumatera Barat pada awalnya merupakan konflik antara?", options: ["Kaum Padri vs Belanda", "Kaum Padri vs Kaum Adat", "Kaum Padri vs Inggris", "Sesama ulama"], correct: 1, explanation: "Perang Padri awalnya konflik internal antara kaum agamawan (Padri) dan kaum adat, kemudian melawan Belanda." },
+  { text: "Kesultanan Indragiri di Riau berdiri pada abad ke-16 akibat pengaruh dari?", options: ["Samudera Pasai", "Kesultanan Melaka", "Kerajaan Pagaruyung", "Aceh dan Johor"], correct: 3, explanation: "Indragiri dipengaruhi oleh Aceh dan Johor, menjadi kerajaan Islam yang menguasai jalur Sungai Indragiri." },
+  { text: "Bukti arkeologi tertua keberadaan komunitas Islam di Sumatera ditemukan di?", options: ["Samudera Pasai", "Barus (Sumatera Utara)", "Perlak", "Aceh Besar"], correct: 1, explanation: "Barus memiliki makam Islam kompleks Mahligai dari abad ke-11 M, lebih tua dari Pasai." },
+  { text: "Kerajaan Islam yang berkuasa di pesisir timur Sumatera (sekitar Danau Toba) adalah?", options: ["Kerajaan Haru (Aru)", "Kerajaan Barus", "Kerajaan Perlak", "Kerajaan Siguntur"], correct: 0, explanation: "Kerajaan Haru atau Aru adalah kerajaan Islam di pesisir timur Sumatera sekitar abad ke-13." },
+  { text: "Kitab 'Bustanus Salatin' ('Taman Raja-Raja') yang ditulis di Aceh abad ke-17 berisi tentang?", options: ["Hukum fikih", "Tata pemerintahan dan sejarah Islam", "Puisi sufi", "Kisah nabi"], correct: 1, explanation: "Karya Nuruddin Ar-Raniri ini membahas tentang pemerintahan, etika raja, dan sejarah Islam." },
+  { text: "Pusat penyebaran Islam dari Samudera Pasai yang paling berpengaruh ke kerajaan lain adalah?", options: ["Perdagangan rempah", "Penerjemahan kitab ke bahasa Melayu", "Militer laut", "Tarekat sufi"], correct: 1, explanation: "Pasai menjadi pusat penerjemahan kitab Islam ke bahasa Melayu, yang kemudian digunakan oleh Malaka dan kerajaan lain." },
+  { text: "Tokoh ulama penyebar Islam di Aceh yang dikenal dengan konsep 'Wujudiyah' adalah?", options: ["Hamzah Fansuri", "Syekh Abdur Rauf Singkil", "Nuruddin Ar-Raniri", "Syamsuddin As-Sumatrani"], correct: 0, explanation: "Hamzah Fansuri (abad ke-16) adalah tokoh sufi Aceh yang terkenal dengan syair-syair dan konsep Wujudiyah." },
+  { text: "Kesultanan Banten meskipun di Jawa, memiliki hubungan erat dengan kerajaan Islam Sumatera yaitu?", options: ["Aceh", "Pagaruyung", "Palembang", "Jambi"], correct: 0, explanation: "Banten memiliki hubungan diplomatik dan saudagar dengan Aceh, bahkan Sultan Banten sempat berguru ke ulama Aceh." },
+  { text: "Daerah pesisir barat Sumatera seperti Pariaman, Tiku, dan Barus dikenal sebagai?", options: ["Kota pelabuhan penghasil lada", "Kota penghasil emas", "Bandar rempah-rempah", "Pusat kerajinan perak"], correct: 0, explanation: "Barus terkenal dengan kapur barus, sedangkan Pariaman dan Tiku sebagai bandar lada dan pusat penyebaran Islam." },
+  { text: "Sultan Iskandar Muda meninggalkan warisan benteng pertahanan di Aceh bernama?", options: ["Benteng Indrapatra", "Benteng Marlborough", "Benteng Rotterdam", "Benteng Vredeburg"], correct: 0, explanation: "Benteng Indrapatra di Aceh Besar merupakan peninggalan Sultan Iskandar Muda untuk pertahanan dari serangan Portugis dan VOC." },
+  { text: "Perang Aceh melawan Belanda (1873-1904) dipimpin oleh para ulama yang dikenal dengan sebutan?", options: ["Teungku Chik di Tiro", "Tuanku Imam Bonjol", "Pangeran Antasari", "Pangeran Diponegoro"], correct: 0, explanation: "Teungku Chik di Tiro (Muhammad Saman) memimpin Perang Sabil melawan Belanda di Aceh." }
+];
+
+// Game state
+let currentDifficulty = "sedang";
+let hero = { hp: 100, maxHp: 100, guard: false };
+let boss = { hp: 300, maxHp: 300, baseDmg: 22 };
+let score = 0;
+let battleEnd = false;
+let playerTurn = true;
+let quizActive = false;
+let currentQuestions = [];
+let currentQIndex = 0;
+let timerInterval = null;
+let timeLeft = 12;
+
+// DOM elements
+const heroHpFill = document.getElementById("hero-hp-fill");
+const heroHpSpan = document.getElementById("hero-hp");
+const heroMaxSpan = document.getElementById("hero-max");
+const bossHpFill = document.getElementById("boss-hp-fill");
+const bossHpSpan = document.getElementById("boss-hp");
+const scoreSpan = document.getElementById("score");
+const dialogText = document.getElementById("dialog-text");
+const quizPanel = document.getElementById("quiz-panel");
+const quizQuestion = document.getElementById("quiz-question");
+const quizAnswers = document.getElementById("quiz-answers");
+const quizCounter = document.getElementById("quiz-counter");
+const quizTimerFill = document.getElementById("quiz-timer-fill");
+const quizExplanation = document.getElementById("quiz-explanation");
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function initGame() {
+  if (currentDifficulty === "mudah") {
+    hero.hp = hero.maxHp = 120;
+    boss.hp = boss.maxHp = 220;
+    boss.baseDmg = 15;
+  } else if (currentDifficulty === "sedang") {
+    hero.hp = hero.maxHp = 100;
+    boss.hp = boss.maxHp = 300;
+    boss.baseDmg = 22;
+  } else {
+    hero.hp = hero.maxHp = 85;
+    boss.hp = boss.maxHp = 380;
+    boss.baseDmg = 30;
+  }
+  hero.guard = false;
+  score = 0;
+  battleEnd = false;
+  playerTurn = true;
+  quizActive = false;
+  currentQIndex = 0;
+  if (timerInterval) clearInterval(timerInterval);
+  let shuffled = shuffle([...QUESTIONS]);
+  currentQuestions = shuffled.slice(0, 15);
+  updateUI();
+  setDialog("Kuasai sejarah Kerajaan Islam Sumatera! Klik SERANG untuk menjawab kuis.");
+  enableActions(true);
+  drawSprites();
+}
+
+function drawSprites() {
+  const heroCtx = document.getElementById("hero-canvas").getContext("2d");
+  heroCtx.fillStyle = "#2a5a2a"; heroCtx.fillRect(0, 0, 64, 96);
+  heroCtx.fillStyle = "#dba565"; heroCtx.fillRect(24, 20, 16, 24);
+  heroCtx.fillStyle = "#2255aa"; heroCtx.fillRect(20, 48, 24, 32);
+  heroCtx.fillStyle = "#f4c542"; heroCtx.fillRect(28, 40, 8, 8);
+  heroCtx.fillStyle = "#000"; heroCtx.fillRect(30, 26, 2, 4); heroCtx.fillRect(36, 26, 2, 4);
+  
+  const bossCtx = document.getElementById("boss-canvas").getContext("2d");
+  bossCtx.fillStyle = "#4a2a2a"; bossCtx.fillRect(0, 0, 80, 112);
+  bossCtx.fillStyle = "#a56b3a"; bossCtx.fillRect(28, 22, 24, 22);
+  bossCtx.fillStyle = "#8b2a1a"; bossCtx.fillRect(28, 52, 26, 36);
+  bossCtx.fillStyle = "#bc5a2a"; bossCtx.fillRect(36, 46, 8, 8);
+  bossCtx.fillStyle = "#000"; bossCtx.fillRect(32, 28, 3, 5); bossCtx.fillRect(44, 28, 3, 5);
+}
+
+function updateUI() {
+  let heroPercent = (hero.hp / hero.maxHp) * 100;
+  heroHpFill.style.width = heroPercent + "%";
+  heroHpSpan.innerText = hero.hp;
+  heroMaxSpan.innerText = hero.maxHp;
+  let bossPercent = (boss.hp / boss.maxHp) * 100;
+  bossHpFill.style.width = bossPercent + "%";
+  bossHpSpan.innerText = boss.hp;
+  scoreSpan.innerText = score;
+  if (hero.hp <= 0) defeatGame();
+  if (boss.hp <= 0) victoryGame();
+}
+
+function setDialog(msg) { dialogText.innerText = msg; }
+
+function enableActions(enable) {
+  document.getElementById("btn-attack").disabled = !enable;
+  document.getElementById("btn-item").disabled = !enable;
+  document.getElementById("btn-guard").disabled = !enable;
+}
+
+function addDamage(target, dmg) {
+  const container = document.getElementById(target === "hero" ? "hero-container" : "boss-container");
+  const div = document.createElement("div");
+  div.className = "dmg-number";
+  div.innerText = `-${dmg}`;
+  div.style.left = "40%"; div.style.top = "20%";
+  container.style.position = "relative";
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 800);
+}
+
+async function enemyTurn() {
+  if (battleEnd) return;
+  setDialog("Penjajah melancarkan serangan balik!");
+  let dmg = Math.floor(boss.baseDmg + Math.random() * 12);
+  if (hero.guard) dmg = Math.floor(dmg * 0.4);
+  dmg = Math.min(dmg, hero.hp);
+  hero.hp -= dmg;
+  addDamage("hero", dmg);
+  updateUI();
+  setDialog(`Penjajah menyerang! ${dmg} damage!`);
+  hero.guard = false;
+  playerTurn = true;
+  enableActions(true);
+  if (hero.hp <= 0) defeatGame();
+}
+
+function showQuiz() {
+  if (!playerTurn || battleEnd || quizActive) return;
+  if (currentQIndex >= currentQuestions.length) currentQIndex = 0;
+  const q = currentQuestions[currentQIndex];
+  if (!q) return;
+  quizActive = true;
+  playerTurn = false;
+  enableActions(false);
+  quizPanel.classList.add("active");
+  quizQuestion.innerText = q.text;
+  quizCounter.innerText = `${currentQIndex+1}/${currentQuestions.length}`;
+  quizAnswers.innerHTML = "";
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-ans-btn";
+    btn.innerText = `${String.fromCharCode(65+idx)}. ${opt}`;
+    btn.onclick = () => handleAnswer(idx, q);
+    quizAnswers.appendChild(btn);
+  });
+  quizExplanation.classList.remove("show");
+  timeLeft = currentDifficulty === "mudah" ? 14 : (currentDifficulty === "sedang" ? 11 : 8);
+  quizTimerFill.style.width = "100%";
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!quizActive) return;
+    timeLeft--;
+    let maxTime = currentDifficulty === "mudah" ? 14 : (currentDifficulty === "sedang" ? 11 : 8);
+    let percent = (timeLeft / maxTime) * 100;
+    quizTimerFill.style.width = Math.max(0, percent) + "%";
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      handleTimeout(q);
+    }
+  }, 1000);
+}
+
+function handleAnswer(selected, q) {
+  if (!quizActive) return;
+  clearInterval(timerInterval);
+  quizActive = false;
+  const isCorrect = (selected === q.correct);
+  let points = isCorrect ? (currentDifficulty === "mudah" ? 12 : currentDifficulty === "sedang" ? 18 : 25) : 0;
+  if (isCorrect) {
+    score += points;
+    let dmg = 35 + Math.floor(score / 60);
+    if (currentDifficulty === "sulit") dmg += 8;
+    dmg = Math.min(dmg, 75);
+    dmg = Math.min(dmg, boss.hp);
+    boss.hp -= dmg;
+    addDamage("boss", dmg);
+    setDialog(`✅ Benar! +${points} poin. Seranganmu ${dmg} damage!`);
+    updateUI();
+  } else {
+    setDialog(`❌ Salah! Jawaban: ${q.options[q.correct]}. Serangan gagal!`);
+  }
+  quizExplanation.innerText = q.explanation;
+  quizExplanation.classList.add("show");
+  setTimeout(() => {
+    quizPanel.classList.remove("active");
+    currentQIndex++;
+    if (boss.hp <= 0) victoryGame();
+    else if (hero.hp <= 0) defeatGame();
+    else enemyTurn();
+  }, 2000);
+}
+
+function handleTimeout(q) {
+  if (!quizActive) return;
+  quizActive = false;
+  setDialog(`⏰ Waktu habis! Jawaban: ${q.options[q.correct]}. Kehilangan giliran!`);
+  quizExplanation.innerText = q.explanation;
+  quizExplanation.classList.add("show");
+  setTimeout(() => {
+    quizPanel.classList.remove("active");
+    currentQIndex++;
+    if (boss.hp <= 0) victoryGame();
+    else if (hero.hp <= 0) defeatGame();
+    else enemyTurn();
+  }, 1800);
+}
+
+function useItem() {
+  if (!playerTurn || battleEnd || quizActive) return;
+  if (hero.hp >= hero.maxHp) { setDialog("HP penuh!"); return; }
+  let heal = 20;
+  hero.hp = Math.min(hero.maxHp, hero.hp + heal);
+  updateUI();
+  setDialog(`Mem
